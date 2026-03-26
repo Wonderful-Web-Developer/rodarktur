@@ -8,6 +8,7 @@ import ReCAPTCHA from 'react-google-recaptcha';
 import { login } from '../store/slices/authSlice';
 import { mergeGuestCart, fetchCart } from '../store/slices/cartSlice';
 import { fetchFavorites } from '../store/slices/favoriteSlice';
+import api from '../services/api';
 
 const schema = yup.object().shape({
   email: yup.string()
@@ -24,12 +25,26 @@ const Login = () => {
   const navigate = useNavigate();
   const { isLoading, error } = useSelector((state) => state.auth);
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm({
     resolver: yupResolver(schema)
   });
+  const emailValue = watch('email');
 
   const handleCaptchaChange = (token) => {
     setCaptchaToken(token);
+  };
+
+  const resendVerification = async () => {
+    if (!emailValue) {
+      alert('Введите email');
+      return;
+    }
+    try {
+      await api.post('/auth/resend-verification', { email: emailValue });
+      alert('Письмо отправлено повторно');
+    } catch (err) {
+      alert('Ошибка при отправке письма');
+    }
   };
 
   const onSubmit = async (data) => {
@@ -51,7 +66,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
         <h2 className="text-2xl font-bold mb-6 text-center">Вход</h2>
         {error && <div className="bg-red-100 text-red-700 p-3 rounded mb-4">{error}</div>}
@@ -88,6 +103,21 @@ const Login = () => {
             {isLoading ? 'Вход...' : 'Войти'}
           </button>
         </form>
+        {error && error.includes('не подтверждён') && (
+          <div className="mt-2 text-center">
+            <button
+              onClick={resendVerification}
+              className="text-blue-600 hover:underline text-sm"
+            >
+              Отправить письмо повторно
+            </button>
+          </div>
+        )}
+        <p className="mt-2 text-center">
+          <Link to="/forgot-password" className="text-blue-600 hover:underline text-sm">
+            Забыли пароль?
+          </Link>
+        </p>
         <p className="mt-4 text-center">
           Нет аккаунта? <Link to="/register" className="text-blue-600 hover:underline">Зарегистрироваться</Link>
         </p>

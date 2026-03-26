@@ -9,8 +9,14 @@ export const login = createAsyncThunk('auth/login', async ({ email, password, ca
 
 export const register = createAsyncThunk('auth/register', async (userData) => {
   const response = await api.post('/auth/register', userData);
-  localStorage.setItem('token', response.data.token);
-  return response.data.user;
+  // Если сервер вернул токен – значит, это администратор/менеджер или старый пользователь
+  if (response.data.token) {
+    localStorage.setItem('token', response.data.token);
+    return { user: response.data.user, requiresVerification: false };
+  } else {
+    // Обычный пользователь, требуется подтверждение email
+    return { message: response.data.message, requiresVerification: true };
+  }
 });
 
 export const fetchMe = createAsyncThunk('auth/fetchMe', async () => {
@@ -58,8 +64,13 @@ const authSlice = createSlice({
       })
       .addCase(register.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.user = action.payload;
-        state.isInitialized = true;
+        if (action.payload.requiresVerification) {
+          // Не меняем user, просто очищаем ошибки
+          state.error = null;
+        } else {
+          state.user = action.payload.user;
+          state.isInitialized = true;
+        }
       })
       .addCase(register.rejected, (state, action) => {
         state.isLoading = false;

@@ -36,6 +36,7 @@ const schema = yup.object().shape({
 
 const Register = () => {
   const [captchaToken, setCaptchaToken] = useState(null);
+  const [successMessage, setSuccessMessage] = useState('');
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { isLoading, error } = useSelector((state) => state.auth);
@@ -57,21 +58,28 @@ const Register = () => {
       return;
     }
 
-    // Очищаем телефон от лишних символов
-    const digits = data.phone.replace(/\D/g, '');
-    const cleanPhone = digits.length === 11 && digits.startsWith('7') ? '+' + digits : digits;
-    const cleanedData = { ...data, phone: cleanPhone };
+    // Очищаем телефон от всех символов, кроме цифр, и добавляем '+'
+    const cleanPhone = data.phone.replace(/\D/g, '');
+    const normalizedPhone = cleanPhone.startsWith('7') ? `+${cleanPhone}` : cleanPhone;
 
-    const result = await dispatch(registerAction({ ...cleanedData, captchaToken }));
-    if (registerAction.fulfilled.match(result)) {
-      const guestItems = JSON.parse(localStorage.getItem('guestCart') || '[]');
-      if (guestItems.length > 0) {
-        await dispatch(mergeGuestCart());
+    const cleanedData = { ...data, phone: normalizedPhone };
+
+    try {
+      const response = await dispatch(registerAction({ ...cleanedData, captchaToken })).unwrap();
+      if (response.requiresVerification) {
+        setSuccessMessage(response.message);
       } else {
-        await dispatch(fetchCart());
+        const guestItems = JSON.parse(localStorage.getItem('guestCart') || '[]');
+        if (guestItems.length > 0) {
+          await dispatch(mergeGuestCart());
+        } else {
+          await dispatch(fetchCart());
+        }
+        await dispatch(fetchFavorites());
+        navigate('/');
       }
-      await dispatch(fetchFavorites());
-      navigate('/');
+    } catch (err) {
+      // ошибка уже в состоянии Redux
     }
   };
 
@@ -80,6 +88,11 @@ const Register = () => {
       <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
         <h2 className="text-2xl font-bold mb-6 text-center">Регистрация</h2>
         {error && <div className="bg-red-100 text-red-700 p-3 rounded mb-4">{error}</div>}
+        {successMessage && (
+          <div className="bg-green-100 text-green-700 p-3 rounded mb-4">
+            {successMessage}
+          </div>
+        )}
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mb-4">
             <label className="block text-gray-700 mb-2">Email</label>

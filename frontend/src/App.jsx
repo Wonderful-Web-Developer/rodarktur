@@ -29,6 +29,9 @@ import ProductForm from './pages/Admin/ProductForm';
 import PrivateRoute from './components/PrivateRoute';
 import AdminRoute from './components/AdminRoute';
 import AdminUserDetail from './pages/Admin/UserDetail';
+import VerifyEmail from './pages/VerifyEmail';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 
 
@@ -81,6 +84,9 @@ function AppContent() {
           <Route path="/admin/orders" element={<AdminRoute allowedRoles={['admin']}><AdminOrders /></AdminRoute>} />
           <Route path="/admin/orders/:id" element={<AdminRoute allowedRoles={['admin']}><AdminOrderDetail /></AdminRoute>} />
           <Route path="/admin/users/:id" element={<AdminRoute allowedRoles={['admin']}><AdminUserDetail /></AdminRoute>} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
         </Routes>
       </main>
       <Footer />

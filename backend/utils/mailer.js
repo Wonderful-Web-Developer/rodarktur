@@ -38,7 +38,7 @@ exports.sendOrderConfirmation = async (order, userEmail) => {
 exports.sendOrderNotificationToAdmin = async (order, userEmail) => {
   const mailOptions = {
     from: process.env.MAIL_FROM,
-    to: process.env.SMTP_USER, // все письма для администратора идут на тот же ящик
+    to: process.env.ADMIN_EMAIL,
     subject: `Новый заказ №${order.id}`,
     html: `
       <h2>Новый заказ!</h2>
@@ -61,4 +61,40 @@ exports.sendOrderNotificationToAdmin = async (order, userEmail) => {
   } catch (err) {
     console.error('Ошибка отправки письма администратору:', err);
   }
+};
+
+// Новые функции
+exports.sendVerificationEmail = async (email, token) => {
+  const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
+  const mailOptions = {
+    from: process.env.MAIL_FROM,
+    to: email,
+    subject: 'Подтверждение email на сайте РОДАРКТУР',
+    html: `
+      <h2>Здравствуйте!</h2>
+      <p>Для завершения регистрации на сайте <strong>РОДАРКТУР</strong> подтвердите ваш email, перейдя по ссылке:</p>
+      <p><a href="${verificationUrl}">${verificationUrl}</a></p>
+      <p>Ссылка действительна в течение 24 часов.</p>
+      <p>Если вы не регистрировались на нашем сайте, проигнорируйте это письмо.</p>
+    `,
+  };
+  await transporter.sendMail(mailOptions);
+};
+
+exports.sendPasswordResetEmail = async (email, token) => {
+  const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+  const mailOptions = {
+    from: process.env.MAIL_FROM,
+    to: email,
+    subject: 'Восстановление пароля на сайте РОДАРКТУР',
+    html: `
+      <h2>Здравствуйте!</h2>
+      <p>Вы запросили сброс пароля на сайте <strong>РОДАРКТУР</strong>.</p>
+      <p>Для установки нового пароля перейдите по ссылке:</p>
+      <p><a href="${resetUrl}">${resetUrl}</a></p>
+      <p>Ссылка действительна в течение 1 часа.</p>
+      <p>Если вы не запрашивали сброс пароля, проигнорируйте это письмо.</p>
+    `,
+  };
+  await transporter.sendMail(mailOptions);
 };
